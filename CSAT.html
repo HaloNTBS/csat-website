@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSAT Call Center - Agen</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(to right, #eef2f7, #d9e4f5);
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 550px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #777;
+}
+
+/* Stars */
+.stars {
+    text-align: center;
+    font-size: 35px;
+}
+
+.star {
+    cursor: pointer;
+    color: #ccc;
+    transition: 0.3s;
+}
+
+.star:hover {
+    transform: scale(1.2);
+}
+
+.star.active {
+    color: gold;
+}
+
+#labelRating {
+    text-align: center;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+/* Form */
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+/* Button */
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border: none;
+    background: #3498db;
+    color: white;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2980b9;
+}
+
+/* Result */
+.result {
+    margin-top: 20px;
+    text-align: center;
+    font-weight: bold;
+}
+
+/* Progress */
+.progress-container {
+    margin-top: 10px;
+}
+
+.progress-bar {
+    height: 10px;
+    background: #ddd;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #3498db;
+}
+
+/* Ranking */
+.ranking {
+    margin-top: 20px;
+    padding: 10px;
+    background: #f8f9fc;
+    border-radius: 8px;
+}
+
+/* Toast */
+.toast {
+    visibility: hidden;
+    background: #2ecc71;
+    color: white;
+    text-align: center;
+    padding: 10px;
+    border-radius: 5px;
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.toast.show {
+    visibility: visible;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Penilaian Halo NTBS</h1>
+    <p class="subtitle">Nilai kinerja agen kami</p>
+
+    <!-- ⭐ Stars -->
+    <div class="stars">
+        <span class="star" data-value="1">★</span>
+        <span class="star" data-value="2">★</span>
+        <span class="star" data-value="3">★</span>
+        <span class="star" data-value="4">★</span>
+        <span class="star" data-value="5">★</span>
+    </div>
+
+    <p id="labelRating">Pilih penilaian</p>
+
+    <!-- Agen -->
+    <select id="agen">
+        <option value="">Pilih Nama Agen</option>
+        <option>Wawan</option>
+        <option>Dede</option>
+		<option>Oman</option>
+		<option>Alia</option>
+		<option>Puja</option>
+		<option>Amel</option>
+    </select>
+
+    <input type="text" id="nama" placeholder="Nama (opsional)">
+    <textarea id="komentar" placeholder="Komentar"></textarea>
+
+    <button onclick="submitData()">Kirim Penilaian</button>
+
+    <!-- Result -->
+    <div class="result" id="hasil"></div>
+    <div id="statistik"></div>
+    <div class="ranking" id="ranking"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let rating = 0;
+let data = JSON.parse(localStorage.getItem("csat")) || [];
+
+const labelMap = {
+    1: {text: "Buruk", color: "red"},
+    2: {text: "Cukup", color: "orange"},
+    3: {text: "Baik", color: "gold"},
+    4: {text: "Sangat Baik", color: "green"},
+    5: {text: "Memuaskan", color: "darkgreen"}
+};
+
+// Stars
+document.querySelectorAll(".star").forEach(star => {
+    star.addEventListener("click", function() {
+        rating = this.dataset.value;
+        updateStars();
+    });
+});
+
+function updateStars() {
+    document.querySelectorAll(".star").forEach(star => {
+        star.classList.remove("active");
+        if (star.dataset.value <= rating) {
+            star.classList.add("active");
+        }
+    });
+
+    let label = document.getElementById("labelRating");
+
+    if (rating > 0) {
+        label.innerText = labelMap[rating].text;
+        label.style.color = labelMap[rating].color;
+    } else {
+        label.innerText = "Pilih penilaian";
+        label.style.color = "#555";
+    }
+}
+
+// Submit
+function submitData() {
+    let agen = document.getElementById("agen").value;
+
+    if (rating == 0 || agen == "") {
+        showToast("Pilih rating dan agen!");
+        return;
+    }
+
+    data.push({ rating: parseInt(rating), agen: agen });
+    localStorage.setItem("csat", JSON.stringify(data));
+
+    showToast("Terima kasih!");
+
+    resetForm();
+    hitungCSAT();
+}
+
+// Reset
+function resetForm() {
+    rating = 0;
+    updateStars();
+    document.getElementById("agen").value = "";
+    document.getElementById("nama").value = "";
+    document.getElementById("komentar").value = "";
+}
+
+// Hitung CSAT
+function hitungCSAT() {
+    if (data.length == 0) return;
+
+    let total = data.reduce((sum, d) => sum + d.rating, 0);
+    let avg = (total / data.length).toFixed(2);
+    let persen = ((avg / 5) * 100).toFixed(0);
+
+    document.getElementById("hasil").innerHTML =
+        `CSAT: ${avg}/5 (${persen}%) | Responden: ${data.length}`;
+
+    let distribusi = [0,0,0,0,0];
+    data.forEach(d => distribusi[d.rating - 1]++);
+
+    let html = "";
+    distribusi.forEach((val, i) => {
+        let persenBar = (val / data.length) * 100;
+        html += `
+        <div class="progress-container">
+            ${i+1}⭐ (${val})
+            <div class="progress-bar">
+                <div class="progress-fill" style="width:${persenBar}%"></div>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("statistik").innerHTML = html;
+
+    // Statistik Agen
+    let agenData = {};
+
+    data.forEach(d => {
+        if (!agenData[d.agen]) {
+            agenData[d.agen] = { total: 0, count: 0 };
+        }
+        agenData[d.agen].total += d.rating;
+        agenData[d.agen].count++;
+    });
+
+    let rankingArr = [];
+
+    for (let agen in agenData) {
+        let avg = agenData[agen].total / agenData[agen].count;
+        rankingArr.push({ agen, avg });
+    }
+
+    rankingArr.sort((a, b) => b.avg - a.avg);
+
+    let rankingHtml = "<b>🏆 Ranking Agen:</b><br>";
+    rankingArr.forEach((r, i) => {
+        rankingHtml += `${i+1}. ${r.agen} - ${r.avg.toFixed(2)}<br>`;
+    });
+
+    document.getElementById("ranking").innerHTML = rankingHtml;
+}
+
+// Toast
+function showToast(msg) {
+    let toast = document.getElementById("toast");
+    toast.innerText = msg;
+    toast.classList.add("show");
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2000);
+}
+
+// Load awal
+hitungCSAT();
+</script>
+
+</body>
+</html>
