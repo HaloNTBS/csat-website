@@ -22,14 +22,8 @@ body {
     box-shadow: 0 8px 20px rgba(0,0,0,0.1);
 }
 
-h1 {
-    text-align: center;
-}
-
-.subtitle {
-    text-align: center;
-    color: #777;
-}
+h1 { text-align: center; }
+.subtitle { text-align: center; color: #777; }
 
 /* Stars */
 .stars {
@@ -43,13 +37,9 @@ h1 {
     transition: 0.3s;
 }
 
-.star:hover {
-    transform: scale(1.2);
-}
+.star:hover { transform: scale(1.2); }
 
-.star.active {
-    color: gold;
-}
+.star.active { color: gold; }
 
 #labelRating {
     text-align: center;
@@ -79,9 +69,7 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #2980b9;
-}
+button:hover { background: #2980b9; }
 
 /* Result */
 .result {
@@ -91,9 +79,7 @@ button:hover {
 }
 
 /* Progress */
-.progress-container {
-    margin-top: 10px;
-}
+.progress-container { margin-top: 10px; }
 
 .progress-bar {
     height: 10px;
@@ -107,9 +93,9 @@ button:hover {
     background: #3498db;
 }
 
-/* Ranking */
-.ranking {
-    margin-top: 20px;
+/* Box */
+.box {
+    margin-top: 15px;
     padding: 10px;
     background: #f8f9fc;
     border-radius: 8px;
@@ -129,16 +115,14 @@ button:hover {
     transform: translateX(-50%);
 }
 
-.toast.show {
-    visibility: visible;
-}
+.toast.show { visibility: visible; }
 </style>
 </head>
 
 <body>
 
 <div class="container">
-    <h1>Penilaian Halo NTBS</h1>
+    <h1>Penilaian Call Center</h1>
     <p class="subtitle">Nilai kinerja agen kami</p>
 
     <!-- ⭐ Stars -->
@@ -156,11 +140,7 @@ button:hover {
     <select id="agen">
         <option value="">Pilih Nama Agen</option>
         <option>Wawan</option>
-        <option>Dede</option>
-		<option>Oman</option>
-		<option>Alia</option>
-		<option>Puja</option>
-		<option>Amel</option>
+        <option>Oman</option>
     </select>
 
     <input type="text" id="nama" placeholder="Nama (opsional)">
@@ -168,10 +148,11 @@ button:hover {
 
     <button onclick="submitData()">Kirim Penilaian</button>
 
-    <!-- Result -->
+    <!-- Output -->
     <div class="result" id="hasil"></div>
-    <div id="statistik"></div>
-    <div class="ranking" id="ranking"></div>
+    <div id="statistik" class="box"></div>
+    <div id="ranking" class="box"></div>
+    <div id="respondenAgen" class="box"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -180,6 +161,7 @@ button:hover {
 let rating = 0;
 let data = JSON.parse(localStorage.getItem("csat")) || [];
 
+// Label rating
 const labelMap = {
     1: {text: "Buruk", color: "red"},
     2: {text: "Cukup", color: "orange"},
@@ -188,7 +170,7 @@ const labelMap = {
     5: {text: "Memuaskan", color: "darkgreen"}
 };
 
-// Stars
+// Klik bintang
 document.querySelectorAll(".star").forEach(star => {
     star.addEventListener("click", function() {
         rating = this.dataset.value;
@@ -227,7 +209,7 @@ function submitData() {
     data.push({ rating: parseInt(rating), agen: agen });
     localStorage.setItem("csat", JSON.stringify(data));
 
-    showToast("Terima kasih!");
+    showToast("Terima kasih atas penilaian!");
 
     resetForm();
     hitungCSAT();
@@ -253,10 +235,11 @@ function hitungCSAT() {
     document.getElementById("hasil").innerHTML =
         `CSAT: ${avg}/5 (${persen}%) | Responden: ${data.length}`;
 
+    // Distribusi rating
     let distribusi = [0,0,0,0,0];
     data.forEach(d => distribusi[d.rating - 1]++);
 
-    let html = "";
+    let html = "<b>Distribusi Rating:</b>";
     distribusi.forEach((val, i) => {
         let persenBar = (val / data.length) * 100;
         html += `
@@ -270,8 +253,9 @@ function hitungCSAT() {
 
     document.getElementById("statistik").innerHTML = html;
 
-    // Statistik Agen
+    // Statistik agen
     let agenData = {};
+    let countAgen = { Wawan: 0, Oman: 0 };
 
     data.forEach(d => {
         if (!agenData[d.agen]) {
@@ -279,10 +263,13 @@ function hitungCSAT() {
         }
         agenData[d.agen].total += d.rating;
         agenData[d.agen].count++;
+
+        if (d.agen === "Wawan") countAgen.Wawan++;
+        if (d.agen === "Oman") countAgen.Oman++;
     });
 
+    // Ranking
     let rankingArr = [];
-
     for (let agen in agenData) {
         let avg = agenData[agen].total / agenData[agen].count;
         rankingArr.push({ agen, avg });
@@ -296,6 +283,15 @@ function hitungCSAT() {
     });
 
     document.getElementById("ranking").innerHTML = rankingHtml;
+
+    // Jumlah responden per agen
+    let respondenHtml = `
+    <b>👥 Jumlah Responden per Agen:</b><br>
+    Wawan: ${countAgen.Wawan} orang<br>
+    Oman: ${countAgen.Oman} orang
+    `;
+
+    document.getElementById("respondenAgen").innerHTML = respondenHtml;
 }
 
 // Toast
